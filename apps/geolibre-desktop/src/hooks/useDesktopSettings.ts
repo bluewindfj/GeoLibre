@@ -287,6 +287,8 @@ export type ExperienceLevel = "beginner" | "intermediate" | "advanced";
 
 /** Role-focused workspace persona presets built on top of {@link UiProfileSettings}. */
 export type WorkspaceModeId =
+  | "gis-workbench"
+  | "digital-twin"
   | "explorer"
   | "analyst"
   | "cartographer"
@@ -295,6 +297,8 @@ export type WorkspaceModeId =
   | "developer";
 
 export const WORKSPACE_MODE_IDS: readonly WorkspaceModeId[] = [
+  "gis-workbench",
+  "digital-twin",
   "explorer",
   "analyst",
   "cartographer",

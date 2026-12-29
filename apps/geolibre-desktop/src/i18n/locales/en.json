@@ -14947,6 +14947,18 @@
     "menuHeading": "Workspace modes",
     "commandGroup": "Workspace",
     "switchCommand": "Switch workspace: {{mode}}",
+    "engineBadge": {
+      "maplibre": "MapLibre",
+      "cesium": "Cesium 3D"
+    },
+    "gisWorkbench": {
+      "label": "GIS workbench",
+      "description": "Full 2D/2.5D GIS editing, SQL, processing toolbox, and cloud-native layers."
+    },
+    "digitalTwin": {
+      "label": "Digital twin 3DGS",
+      "description": "Immersive 3D Cesium globe for Gaussian splats, 3D Tiles, and live scenes."
+    },
     "explorer": {
       "label": "Explorer",
       "description": "Clean map canvas with essential file and web-layer controls."

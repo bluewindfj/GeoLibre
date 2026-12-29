@@ -1,7 +1,12 @@
 // CesiumLayerSync layer: in-place style, filter and appearance updates.
 // The CesiumLayerSync layer chain is documented in cesium-layer-sync.ts.
 
-import { i3sGroundOffset, DEFAULT_LAYER_STYLE, extrusionColorValue } from "@geolibre/core";
+import {
+  i3sGroundOffset,
+  DEFAULT_LAYER_STYLE,
+  extrusionColorValue,
+  resolveGaussianSplatQuality,
+} from "@geolibre/core";
 import { imageryColorAdjustments } from "./raster-color-adjustments";
 import { featureFilter } from "@maplibre/maplibre-gl-style-spec";
 import type { Feature } from "geojson";
@@ -549,6 +554,27 @@ export class CesiumLayerSyncAppearance extends CesiumLayerSyncSelection {
   }
 
   /**
+   * Adjust a 3D Tiles or Gaussian-splat tileset's LOD detail in place via
+   * `layer.source.qualityFactor` (0.25–4.0, default 1.0), mapping it to
+   * `tileset.maximumScreenSpaceError` without rebuilding the tileset.
+   *
+   * @param entry The 3D Tiles entry to tune.
+   */
+  protected applyTilesetQuality(entry: LayerEntry): void {
+    const raw = (entry.layer.source as Record<string, unknown> | undefined)?.qualityFactor;
+    if (raw === undefined && entry.appliedQualityFactor === undefined) return;
+    const { qualityFactor, maximumScreenSpaceError } = resolveGaussianSplatQuality(raw);
+    if (entry.appliedQualityFactor === qualityFactor) return;
+    const tilesets = this.entryTilesets(entry);
+    if (tilesets.length === 0) return;
+    for (const tileset of tilesets) {
+      tileset.maximumScreenSpaceError = maximumScreenSpaceError;
+    }
+    entry.appliedQualityFactor = qualityFactor;
+    this.viewer.scene.requestRender();
+  }
+
+  /**
    * Lower a decoded point cloud onto a globe without terrain (#3476).
    *
    * A LiDAR survey stores absolute heights (the Knoxville COPC sample spans
@@ -693,6 +719,7 @@ export class CesiumLayerSyncAppearance extends CesiumLayerSyncSelection {
       }
       if (isI3sLayer(layer)) applyI3sBuildingVisibility(handle as I3SDataProvider, layer);
       this.applyTilesetAltitude(entry);
+      this.applyTilesetQuality(entry);
       this.applyTilesetStyle(entry);
     }
   }

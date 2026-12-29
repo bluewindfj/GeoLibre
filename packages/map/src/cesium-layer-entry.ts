@@ -125,6 +125,8 @@ export interface LayerEntry {
   loadError?: string;
   /** The tileset or point-cloud altitude offset (metres) last applied as a model matrix. */
   appliedAltitude?: number;
+  /** The tileset qualityFactor last converted to `maximumScreenSpaceError`. */
+  appliedQualityFactor?: number;
   /**
    * A plain LAS cloud's ground height in metres (its low percentile, as
    * decoded, before any altitude offset), which the globe lowers onto the

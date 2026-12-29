@@ -6,6 +6,7 @@
  * their workflow without hunting through individual Settings checkboxes.
  */
 
+import { useAppStore, type MapRendererKind } from "@geolibre/core";
 import type { ParseKeys } from "i18next";
 import { applyRightPanelVisibility } from "./persisted-right-panel";
 import {
@@ -44,11 +45,64 @@ export interface WorkspaceModeDefinition {
   readonly extraMenuItems?: readonly string[];
   /** Plugin ids explicitly kept visible in this persona. */
   readonly preferredPlugins?: readonly string[];
+  /** Preferred primary rendering engine switched automatically when entering this mode. */
+  readonly recommendedRenderer?: MapRendererKind;
   /** Recommended panel visibility defaults when switching into this persona. */
   readonly recommendedLayout: Partial<DesktopLayoutSettings>;
 }
 
 export const WORKSPACE_MODES: readonly WorkspaceModeDefinition[] = [
+  {
+    id: "gis-workbench",
+    labelKey: "workspaceModes.gisWorkbench.label",
+    descriptionKey: "workspaceModes.gisWorkbench.description",
+    baseExperienceLevel: "advanced",
+    recommendedRenderer: "maplibre",
+    preferredPlugins: [
+      "maplibre-duckdb",
+      "maplibre-geo-editor",
+      "maplibre-basemap-control",
+      "maplibre-stac",
+      "maplibre-swipe",
+    ],
+    recommendedLayout: {
+      browserPanelVisible: true,
+      commentsPanelVisible: false,
+      layerPanelVisible: true,
+      stylePanelVisible: true,
+      compactLayerList: false,
+    },
+  },
+  {
+    id: "digital-twin",
+    labelKey: "workspaceModes.digitalTwin.label",
+    descriptionKey: "workspaceModes.digitalTwin.description",
+    baseExperienceLevel: "intermediate",
+    recommendedRenderer: "cesium",
+    visibleSections: ["threeD", "webServices", "files"],
+    extraDataSources: [
+      "splatting",
+      "3d-tiles",
+      "cesium-ion",
+      "gltf-model",
+      "czml",
+      "lidar",
+      "xyz",
+      "wms",
+      "wmts",
+      "pmtiles",
+      "vector",
+    ],
+    hiddenMenus: ["processing"],
+    preferredPlugins: ["maplibre-basemap-control", "maplibre-time-slider", "atmosphere"],
+    recommendedLayout: {
+      browserPanelVisible: false,
+      commentsPanelVisible: false,
+      layerPanelVisible: true,
+      stylePanelVisible: false,
+      compactLayerList: true,
+    },
+  },
   {
     id: "explorer",
     labelKey: "workspaceModes.explorer.label",
@@ -260,12 +314,13 @@ export function buildWorkspaceModeLayoutPatch(
 export function applyWorkspaceMode(
   modeId: WorkspaceModeId,
   pluginIds: readonly string[],
-  options: { applyLayout?: boolean } = {},
+  options: { applyLayout?: boolean; applyRenderer?: boolean } = {},
 ): boolean {
   const store = useDesktopSettingsStore.getState();
   const current = store.desktopSettings;
   if (current.uiProfile.locked) return false;
 
+  const def = getWorkspaceModeDefinition(modeId);
   const nextProfile = buildWorkspaceModeProfile(modeId, pluginIds, current.uiProfile);
   const applyLayout = options.applyLayout !== false;
   const nextLayout = applyLayout
@@ -277,6 +332,10 @@ export function applyWorkspaceMode(
     uiProfile: nextProfile,
     layout: nextLayout,
   });
+
+  if (options.applyRenderer !== false && def.recommendedRenderer) {
+    useAppStore.getState().setPrimaryRenderer(def.recommendedRenderer);
+  }
 
   if (applyLayout) {
     applyRightPanelVisibility(BROWSER_PANEL_ID, nextLayout.browserPanelVisible);

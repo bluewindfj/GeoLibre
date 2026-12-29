@@ -66,7 +66,16 @@ export function WorkspaceModeSwitcher({ pluginIds }: WorkspaceModeSwitcherProps)
               }}
             >
               <div className="flex w-full items-center justify-between gap-2">
-                <span className="text-xs font-medium">{t(mode.labelKey)}</span>
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span className="truncate text-xs font-medium">{t(mode.labelKey)}</span>
+                  {mode.recommendedRenderer ? (
+                    <span className="shrink-0 rounded bg-muted px-1 py-0.5 text-[10px] font-medium uppercase leading-none text-muted-foreground">
+                      {mode.recommendedRenderer === "cesium"
+                        ? t("workspaceModes.engineBadge.cesium")
+                        : t("workspaceModes.engineBadge.maplibre")}
+                    </span>
+                  ) : null}
+                </div>
                 {isSelected ? <Check className="h-3.5 w-3.5 shrink-0 text-primary" /> : null}
               </div>
               <span className="text-[11px] leading-snug text-muted-foreground">

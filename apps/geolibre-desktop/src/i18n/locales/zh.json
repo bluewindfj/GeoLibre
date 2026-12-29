@@ -14675,6 +14675,18 @@
     "menuHeading": "工作区模式",
     "commandGroup": "工作区",
     "switchCommand": "切换工作区：{{mode}}",
+    "engineBadge": {
+      "maplibre": "MapLibre",
+      "cesium": "Cesium 3D"
+    },
+    "gisWorkbench": {
+      "label": "GIS 工作台",
+      "description": "完整 2D/2.5D GIS 编辑、空间 SQL、分析工具箱与云原生图层。"
+    },
+    "digitalTwin": {
+      "label": "数字孪生 3DGS",
+      "description": "沉浸式 Cesium 3D 地球，聚焦高斯泼溅、3D Tiles 与实时态势场景。"
+    },
     "explorer": {
       "label": "浏览者",
       "description": "简洁的地图画布，提供基本的文件和网络图层控件。"
