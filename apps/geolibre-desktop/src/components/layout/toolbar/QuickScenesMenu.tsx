@@ -16,6 +16,11 @@ import type {
 
 type QuickScenesModule = typeof import("../../../lib/quick-scenes");
 
+export interface QuickScenesMenuProps {
+  /** Compact 44x44px icon trigger for mobile top bars. */
+  compact?: boolean;
+}
+
 /**
  * Compact toolbar menu offering one-click loading of the styled China
  * administrative divisions basemap (from Google Drive) and 35+ verified public
@@ -23,7 +28,7 @@ type QuickScenesModule = typeof import("../../../lib/quick-scenes");
  * live GeoJSON, and satellite/night-light imagery samples.
  * Lazily imports `quick-scenes.ts` on first open to keep the boot bundle lean.
  */
-export function QuickScenesMenu() {
+export function QuickScenesMenu({ compact = false }: QuickScenesMenuProps) {
   const [mod, setMod] = useState<QuickScenesModule | null>(null);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<QuickSceneCategoryId | "all">("all");
@@ -81,22 +86,31 @@ export function QuickScenesMenu() {
       <DropdownMenuTrigger asChild>
         <Button
           aria-label="示例数据与 3D 场景"
-          className="h-7 gap-1 px-2 text-xs"
-          size="sm"
+          className={
+            compact
+              ? "h-11 w-11 shrink-0"
+              : "h-7 gap-1 px-2 text-xs"
+          }
+          size={compact ? "icon" : "sm"}
           title="加载中国底图与 37+ 公开 GIS / 3D Tiles / Mesh / 3DGS / 点云示例"
           variant="ghost"
         >
           {loadingId ? (
-            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+            <Loader2 className={`${compact ? "h-5 w-5" : "h-3.5 w-3.5"} shrink-0 animate-spin`} />
           ) : (
-            <Sparkles className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
+            <Sparkles
+              className={`${compact ? "h-5 w-5" : "h-3.5 w-3.5"} shrink-0 text-cyan-500`}
+            />
           )}
-          <span className="hidden max-w-[140px] truncate md:inline">示例数据 & 3D</span>
+          {!compact ? (
+            <span className="hidden max-w-[140px] truncate md:inline">示例数据 & 3D</span>
+          ) : null}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="flex max-h-[80vh] w-[360px] flex-col overflow-hidden p-0"
+        sideOffset={6}
+        className="flex max-h-[72dvh] w-[calc(100vw-1rem)] max-w-[360px] flex-col overflow-hidden p-0"
       >
         <div className="sticky top-0 z-10 border-b bg-popover p-2.5">
           <div className="mb-2 flex items-center justify-between gap-2">
@@ -108,27 +122,27 @@ export function QuickScenesMenu() {
             ) : null}
           </div>
           <div className="relative mb-2">
-            <Search className="pointer-events-none absolute start-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.stopPropagation()}
               placeholder="搜索：3DGS、PLATEAU、点云、地震…"
-              className="h-7 w-full rounded-md border bg-background ps-7 pe-2 text-xs outline-none focus:ring-1 focus:ring-cyan-500"
+              className="h-9 w-full rounded-md border bg-background ps-8 pe-2 text-xs outline-none focus:ring-1 focus:ring-cyan-500 sm:h-7"
             />
           </div>
           {mod ? (
-            <div className="flex flex-wrap gap-1">
+            <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   setSelectedCategory("all");
                 }}
-                className={`rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors ${
+                className={`min-h-[28px] rounded px-2 py-1 text-[11px] font-medium transition-colors sm:min-h-0 sm:px-1.5 sm:py-0.5 sm:text-[10px] ${
                   selectedCategory === "all"
-                    ? "bg-cyan-500/20 text-cyan-400"
+                    ? "bg-cyan-500/20 text-cyan-600 dark:text-cyan-400"
                     : "bg-muted text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -142,9 +156,9 @@ export function QuickScenesMenu() {
                     e.stopPropagation();
                     setSelectedCategory(cat.id);
                   }}
-                  className={`rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors ${
+                  className={`min-h-[28px] rounded px-2 py-1 text-[11px] font-medium transition-colors sm:min-h-0 sm:px-1.5 sm:py-0.5 sm:text-[10px] ${
                     selectedCategory === cat.id
-                      ? "bg-cyan-500/20 text-cyan-400"
+                      ? "bg-cyan-500/20 text-cyan-600 dark:text-cyan-400"
                       : "bg-muted text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -155,10 +169,10 @@ export function QuickScenesMenu() {
           ) : null}
         </div>
 
-        <div className="overflow-y-auto p-1">
+        <div className="overflow-y-auto overscroll-contain p-1">
           {!mod ? (
-            <div className="flex items-center gap-2 px-3 py-4 text-xs text-muted-foreground">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <div className="flex items-center gap-2 px-3 py-5 text-xs text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
               <span>正在加载示例数据目录…</span>
             </div>
           ) : grouped.length === 0 ? (
@@ -175,14 +189,14 @@ export function QuickScenesMenu() {
                 {group.items.map((preset) => (
                   <DropdownMenuItem
                     key={preset.id}
-                    className="flex flex-col items-start gap-0.5 py-1.5"
+                    className="flex flex-col items-start gap-0.5 py-2"
                     onSelect={() => {
                       void handleSelect(preset);
                     }}
                   >
                     <div className="flex w-full items-center justify-between gap-2">
                       <span className="truncate text-xs font-medium">{preset.label}</span>
-                      <span className="shrink-0 rounded bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-medium leading-none text-cyan-400">
+                      <span className="shrink-0 rounded bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-medium leading-none text-cyan-600 dark:text-cyan-400">
                         {preset.badge}
                       </span>
                     </div>

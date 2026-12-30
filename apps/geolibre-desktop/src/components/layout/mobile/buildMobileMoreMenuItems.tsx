@@ -29,6 +29,7 @@ import { CVD_MODE_LABEL_KEYS, useCvdPreviewStore } from "../../../lib/cvd-previe
 import { CVD_MODES } from "../../../lib/cvd-simulation";
 import type { TouchMenuItem } from "../../../lib/touch-menu-nav";
 import { isMenuItemVisible } from "../../../lib/ui-profile";
+import { applyWorkspaceMode } from "../../../lib/workspace-modes";
 
 type UiProfile = Parameters<typeof isMenuItemVisible>[0];
 
@@ -402,7 +403,36 @@ export function buildMobileMoreMenuItems({
     },
   ];
 
+  const workspaceModeSection: TouchMenuItem = {
+    kind: "section",
+    id: "section-workspace-mode",
+    label: t("workspaceModes.menuHeading"),
+    items: [
+      {
+        kind: "action",
+        id: "mode-gis-workbench",
+        label: t("workspaceModes.gisWorkbench.label"),
+        badge: primaryRenderer === "maplibre" ? "MapLibre ✓" : "MapLibre",
+        icon: <Compass className="h-4 w-4" />,
+        onSelect: () => {
+          applyWorkspaceMode("gis-workbench", [], { applyLayout: false });
+        },
+      },
+      {
+        kind: "action",
+        id: "mode-digital-twin",
+        label: t("workspaceModes.digitalTwin.label"),
+        badge: primaryRenderer === "cesium" ? "Cesium 3D ✓" : "Cesium 3D",
+        icon: <Box className="h-4 w-4" />,
+        onSelect: () => {
+          applyWorkspaceMode("digital-twin", [], { applyLayout: false });
+        },
+      },
+    ],
+  };
+
   return [
+    workspaceModeSection,
     {
       kind: "section",
       id: "section-project",

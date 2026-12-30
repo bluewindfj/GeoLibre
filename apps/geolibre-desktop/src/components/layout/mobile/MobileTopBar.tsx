@@ -1,7 +1,12 @@
 import { Button } from "@geolibre/ui";
 import { Map as MapIcon, Menu, Moon, Plus, Search, Sun } from "lucide-react";
+import { lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import type { ThemeMode } from "../../../hooks/useThemeMode";
+
+const QuickScenesMenu = lazy(() =>
+  import("../toolbar/QuickScenesMenu").then((m) => ({ default: m.QuickScenesMenu })),
+);
 
 export interface MobileTopBarProps {
   /** Displayed title (project name when set, otherwise resolved app title). */
@@ -66,6 +71,9 @@ export function MobileTopBar({
         <span className="truncate text-sm font-semibold text-foreground">{title}</span>
       </div>
       <div className="ms-auto flex shrink-0 items-center gap-0.5">
+        <Suspense fallback={null}>
+          <QuickScenesMenu compact />
+        </Suspense>
         {onOpenSearch ? (
           <Button
             type="button"
