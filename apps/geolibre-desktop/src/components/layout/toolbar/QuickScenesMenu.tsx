@@ -7,30 +7,27 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@geolibre/ui";
-import { Loader2, Sparkles } from "lucide-react";
-import { useState } from "react";
-import type { Quick3DScenePreset } from "../../../lib/quick-scenes";
+import { Loader2, Search, Sparkles } from "lucide-react";
+import { useMemo, useState } from "react";
+import type {
+  Quick3DScenePreset,
+  QuickSceneCategoryId,
+} from "../../../lib/quick-scenes";
 
 type QuickScenesModule = typeof import("../../../lib/quick-scenes");
 
-const GROUPS: ReadonlyArray<{
-  title: string;
-  kinds: ReadonlyArray<Quick3DScenePreset["kind"]>;
-}> = [
-  { title: "中国行政区划底图 (Google Drive)", kinds: ["china-basemap", "china-3d"] },
-  { title: "公开 3D Tiles / 3D Mesh / I3S 示例", kinds: ["3d-tiles", "3d-mesh-i3s"] },
-  { title: "公开 3D 高斯泼溅 (3DGS) 示例", kinds: ["gaussian-splat"] },
-];
-
 /**
  * Compact toolbar menu offering one-click loading of the styled China
- * administrative divisions basemap (from Google Drive) and verified public
- * 3D Tiles, 3D Mesh (I3S), and 3D Gaussian Splatting sample services.
+ * administrative divisions basemap (from Google Drive) and 35+ verified public
+ * 3D Tiles, PLATEAU, ArcGIS I3S Mesh/BIM, 3DGS, LiDAR, cloud-native vector,
+ * live GeoJSON, and satellite/night-light imagery samples.
  * Lazily imports `quick-scenes.ts` on first open to keep the boot bundle lean.
  */
 export function QuickScenesMenu() {
   const [mod, setMod] = useState<QuickScenesModule | null>(null);
   const [loadingId, setLoadingId] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<QuickSceneCategoryId | "all">("all");
+  const [query, setQuery] = useState("");
 
   const ensureModule = async () => {
     if (mod) return mod;
@@ -51,6 +48,28 @@ export function QuickScenesMenu() {
     }
   };
 
+  const filteredPresets = useMemo(() => {
+    if (!mod) return [];
+    const q = query.trim().toLowerCase();
+    return mod.QUICK_SCENE_PRESETS.filter((preset) => {
+      if (selectedCategory !== "all" && preset.category !== selectedCategory) return false;
+      if (!q) return true;
+      return (
+        preset.label.toLowerCase().includes(q) ||
+        preset.description.toLowerCase().includes(q) ||
+        preset.badge.toLowerCase().includes(q)
+      );
+    });
+  }, [mod, selectedCategory, query]);
+
+  const grouped = useMemo(() => {
+    if (!mod) return [];
+    return mod.QUICK_SCENE_CATEGORIES.map((cat) => ({
+      ...cat,
+      items: filteredPresets.filter((p) => p.category === cat.id),
+    })).filter((g) => g.items.length > 0);
+  }, [mod, filteredPresets]);
+
   return (
     <DropdownMenu
       onOpenChange={(open) => {
@@ -61,10 +80,10 @@ export function QuickScenesMenu() {
     >
       <DropdownMenuTrigger asChild>
         <Button
-          aria-label="快捷场景与示例数据"
+          aria-label="示例数据与 3D 场景"
           className="h-7 gap-1 px-2 text-xs"
           size="sm"
-          title="加载中国底图、3D Tiles、3D Mesh 和 3DGS 示例"
+          title="加载中国底图与 37+ 公开 GIS / 3D Tiles / Mesh / 3DGS / 点云示例"
           variant="ghost"
         >
           {loadingId ? (
@@ -72,25 +91,88 @@ export function QuickScenesMenu() {
           ) : (
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
           )}
-          <span className="hidden max-w-[120px] truncate md:inline">中国底图 & 3D</span>
+          <span className="hidden max-w-[140px] truncate md:inline">示例数据 & 3D</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="max-h-[75vh] w-80 overflow-y-auto">
-        {!mod ? (
-          <div className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            <span>正在加载示例列表…</span>
+      <DropdownMenuContent
+        align="end"
+        className="flex max-h-[80vh] w-[360px] flex-col overflow-hidden p-0"
+      >
+        <div className="sticky top-0 z-10 border-b bg-popover p-2.5">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold">全类型示例数据中心</span>
+            {mod ? (
+              <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                {filteredPresets.length} / {mod.QUICK_SCENE_PRESETS.length} 项
+              </span>
+            ) : null}
           </div>
-        ) : (
-          GROUPS.map((group, groupIndex) => {
-            const items = mod.QUICK_SCENE_PRESETS.filter((p) => group.kinds.includes(p.kind));
-            return (
-              <div key={group.title}>
+          <div className="relative mb-2">
+            <Search className="pointer-events-none absolute start-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => e.stopPropagation()}
+              placeholder="搜索：3DGS、PLATEAU、点云、地震…"
+              className="h-7 w-full rounded-md border bg-background ps-7 pe-2 text-xs outline-none focus:ring-1 focus:ring-cyan-500"
+            />
+          </div>
+          {mod ? (
+            <div className="flex flex-wrap gap-1">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedCategory("all");
+                }}
+                className={`rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors ${
+                  selectedCategory === "all"
+                    ? "bg-cyan-500/20 text-cyan-400"
+                    : "bg-muted text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                全部
+              </button>
+              {mod.QUICK_SCENE_CATEGORIES.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedCategory(cat.id);
+                  }}
+                  className={`rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors ${
+                    selectedCategory === cat.id
+                      ? "bg-cyan-500/20 text-cyan-400"
+                      : "bg-muted text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="overflow-y-auto p-1">
+          {!mod ? (
+            <div className="flex items-center gap-2 px-3 py-4 text-xs text-muted-foreground">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <span>正在加载示例数据目录…</span>
+            </div>
+          ) : grouped.length === 0 ? (
+            <div className="px-3 py-6 text-center text-xs text-muted-foreground">
+              没有匹配的示例数据
+            </div>
+          ) : (
+            grouped.map((group, groupIndex) => (
+              <div key={group.id}>
                 {groupIndex > 0 ? <DropdownMenuSeparator /> : null}
                 <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground">
-                  {group.title}
+                  {group.label} ({group.items.length})
                 </DropdownMenuLabel>
-                {items.map((preset) => (
+                {group.items.map((preset) => (
                   <DropdownMenuItem
                     key={preset.id}
                     className="flex flex-col items-start gap-0.5 py-1.5"
@@ -110,9 +192,9 @@ export function QuickScenesMenu() {
                   </DropdownMenuItem>
                 ))}
               </div>
-            );
-          })
-        )}
+            ))
+          )}
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   );
