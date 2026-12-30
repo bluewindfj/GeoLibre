@@ -137,6 +137,14 @@ const threeDTilesOptions = (defaultTilesetUrl: string) =>
         url: THREE_D_BAG_SAMPLE_TILES_URL,
         altitudeOffset: THREE_D_BAG_SAMPLE_ALTITUDE_OFFSET,
       },
+      {
+        label: "Delaware 3D Tiles 1.1 (glTF Mesh)",
+        url: "https://bertt.github.io/cesium_3dtiles_samples/samples/1.1/delaware/tileset.json",
+      },
+      {
+        label: "Sample Batched 3D Mesh (b3dm)",
+        url: "https://bertt.github.io/cesium_3dtiles_samples/samples/b3dm/tileset.json",
+      },
     ],
   }) satisfies ThreeDTilesControlOptions;
 

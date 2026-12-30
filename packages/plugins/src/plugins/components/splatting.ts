@@ -74,6 +74,28 @@ export const SPLATTING_SAMPLE_PRESETS: readonly SplattingSamplePreset[] = [
     url: SPLATTING_SONEVA_CORAL_LOD2_URL,
     placement: SONEVA_HOST_BEACH_PLACEMENT,
   },
+  {
+    label: "Bonsai Mini (3DGS, .splat, 8 MB)",
+    url: "https://huggingface.co/datasets/dylanebert/3dgs/resolve/main/bonsai/bonsai-7k-mini.splat",
+    placement: {
+      longitude: 139.7671,
+      latitude: 35.6812,
+      altitude: 10,
+      rotation: [180, 0, 0],
+      scale: 1.5,
+    },
+  },
+  {
+    label: "Kitchen (3DGS, .splat, 51 MB)",
+    url: "https://huggingface.co/datasets/dylanebert/3dgs/resolve/main/kitchen/kitchen-7k.splat",
+    placement: {
+      longitude: 121.4998,
+      latitude: 31.2397,
+      altitude: 12,
+      rotation: [180, 0, 0],
+      scale: 1.5,
+    },
+  },
 ];
 
 const SPLATTING_SAMPLE_PRESET_BY_URL = new Map(

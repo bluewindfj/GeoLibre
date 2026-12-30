@@ -12,7 +12,7 @@ import {
 import { openPlanetaryComputerPanel } from "@geolibre/plugins/maplibre-planetary-computer";
 import { Button, cn } from "@geolibre/ui";
 import { Map, Moon, Sun } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useConsentGatedActions } from "../../hooks/useConsentGatedActions";
 import type { CollaborationApi } from "../../hooks/useCollaboration";
@@ -58,6 +58,9 @@ import { ImageControlDialog } from "./toolbar/ImageControlDialog";
 import { PluginsMenu } from "./toolbar/PluginsMenu";
 import { PluginToolbarMenus } from "./toolbar/PluginToolbarMenus";
 import { WorkspaceModeSwitcher } from "./toolbar/WorkspaceModeSwitcher";
+const QuickScenesMenu = lazy(() =>
+  import("./toolbar/QuickScenesMenu").then((m) => ({ default: m.QuickScenesMenu })),
+);
 import { DeferredProcessingMenu } from "./toolbar/DeferredProcessingMenu";
 import {
   canOpenLocalProjectInNewWindow,
@@ -673,6 +676,9 @@ export function TopToolbar({
           <PluginToolbarMenus chrome={chrome} placement="external" />
         ) : null}
         <div className="ms-auto flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+          <Suspense fallback={null}>
+            <QuickScenesMenu />
+          </Suspense>
           {!viewer && deploymentCapabilities.has("settings:manage") ? (
             <WorkspaceModeSwitcher pluginIds={plugins.map((plugin) => plugin.id)} />
           ) : null}
