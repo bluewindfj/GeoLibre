@@ -37,6 +37,7 @@ import { useTemplateLibraryPersistence } from "./hooks/useTemplateLibraryPersist
 import { useRuntimeEnvironmentVariables } from "./hooks/useRuntimeEnvironmentVariables";
 import { useStartupUpdateCheck } from "./hooks/useStartupUpdateCheck";
 import { useStartupProject } from "./hooks/useStartupProject";
+import { useChinaDefaultBoot } from "./hooks/useChinaDefaultBoot";
 import { useThemeMode } from "./hooks/useThemeMode";
 import { useThemeScheme } from "./hooks/useThemeScheme";
 import { useGroupDeploymentPolicy } from "./hooks/useGroupDeploymentPolicy";
@@ -52,6 +53,7 @@ installGeocodingTokenProvider();
 export default function App() {
   useLastBasemapPersistence();
   useLastRendererPersistence();
+  useChinaDefaultBoot();
   // Re-renders on language change, so Radix primitives (menus, sliders, tabs)
   // pick up the right-to-left direction together with the document `dir`.
   const { i18n, t } = useTranslation();

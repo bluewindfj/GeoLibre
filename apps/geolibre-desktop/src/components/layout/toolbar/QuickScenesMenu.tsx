@@ -1,3 +1,4 @@
+import { useAppStore } from "@geolibre/core";
 import {
   Button,
   DropdownMenu,
@@ -7,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@geolibre/ui";
-import { Loader2, Search, Sparkles } from "lucide-react";
+import { CheckCircle2, Home, Loader2, Search, Sparkles, Trash2, AlertCircle } from "lucide-react";
 import { useMemo, useState } from "react";
 import type {
   Quick3DScenePreset,
@@ -19,6 +20,34 @@ type QuickScenesModule = typeof import("../../../lib/quick-scenes");
 export interface QuickScenesMenuProps {
   /** Compact 44x44px icon trigger for mobile top bars. */
   compact?: boolean;
+}
+
+function getDeviceHint(preset: Quick3DScenePreset): { label: string; className: string } | null {
+  if (preset.kind === "gaussian-splat") {
+    if (preset.id === "bonsai-mini-3dgs") {
+      return {
+        label: "手机流畅",
+        className: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+      };
+    }
+    return {
+      label: "Wi-Fi 推荐",
+      className: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
+    };
+  }
+  if (preset.kind === "china-basemap" || preset.kind === "geojson-url" || preset.kind === "xyz-raster") {
+    return {
+      label: "手机流畅",
+      className: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+    };
+  }
+  if (preset.kind === "3d-tiles" || preset.kind === "3d-mesh-i3s") {
+    return {
+      label: "3D 建筑",
+      className: "bg-sky-500/15 text-sky-600 dark:text-sky-400",
+    };
+  }
+  return null;
 }
 
 /**
@@ -33,6 +62,10 @@ export function QuickScenesMenu({ compact = false }: QuickScenesMenuProps) {
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<QuickSceneCategoryId | "all">("all");
   const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<{
+    kind: "loading" | "success" | "error";
+    text: string;
+  } | null>(null);
 
   const ensureModule = async () => {
     if (mod) return mod;
@@ -43,14 +76,55 @@ export function QuickScenesMenu({ compact = false }: QuickScenesMenuProps) {
 
   const handleSelect = async (preset: Quick3DScenePreset) => {
     setLoadingId(preset.id);
+    const engineNote =
+      preset.kind === "gaussian-splat" ? "（自动切换至 MapLibre）" : "";
+    setStatus({ kind: "loading", text: `正在加载：${preset.label}${engineNote}` });
     try {
       const loaded = await ensureModule();
       await loaded.loadQuickScenePreset(preset);
+      setStatus({ kind: "success", text: `已加载：${preset.label}` });
+      window.setTimeout(() => {
+        setStatus((prev) => (prev?.kind === "success" ? null : prev));
+      }, 3000);
     } catch (err) {
       console.error("[QuickScenes] failed to load preset", preset.id, err);
+      setStatus({
+        kind: "error",
+        text: `加载失败：${preset.label}（请检查网络后重试）`,
+      });
     } finally {
       setLoadingId(null);
     }
+  };
+
+  const handleResetChina = async () => {
+    setLoadingId("china-reset");
+    setStatus({ kind: "loading", text: "正在回到中国暗夜科技底图…" });
+    try {
+      const loaded = await ensureModule();
+      await loaded.loadChinaAdminBasemap(false);
+      setStatus({ kind: "success", text: "已回到中国视角" });
+      window.setTimeout(() => {
+        setStatus((prev) => (prev?.kind === "success" ? null : prev));
+      }, 2500);
+    } catch (err) {
+      console.error("[QuickScenes] failed to reset China basemap", err);
+      setStatus({ kind: "error", text: "加载中国底图失败" });
+    } finally {
+      setLoadingId(null);
+    }
+  };
+
+  const handleClearLayers = () => {
+    const store = useAppStore.getState();
+    const ids = store.layers.map((l) => l.id);
+    for (const id of ids) {
+      store.removeLayer(id);
+    }
+    setStatus({ kind: "success", text: `已清空 ${ids.length} 个图层` });
+    window.setTimeout(() => {
+      setStatus((prev) => (prev?.kind === "success" ? null : prev));
+    }, 2200);
   };
 
   const filteredPresets = useMemo(() => {
@@ -86,11 +160,7 @@ export function QuickScenesMenu({ compact = false }: QuickScenesMenuProps) {
       <DropdownMenuTrigger asChild>
         <Button
           aria-label="示例数据与 3D 场景"
-          className={
-            compact
-              ? "h-11 w-11 shrink-0"
-              : "h-7 gap-1 px-2 text-xs"
-          }
+          className={compact ? "h-10 w-10 shrink-0" : "h-7 gap-1 px-2 text-xs"}
           size={compact ? "icon" : "sm"}
           title="加载中国底图与 37+ 公开 GIS / 3D Tiles / Mesh / 3DGS / 点云示例"
           variant="ghost"
@@ -110,17 +180,60 @@ export function QuickScenesMenu({ compact = false }: QuickScenesMenuProps) {
       <DropdownMenuContent
         align="end"
         sideOffset={6}
-        className="flex max-h-[72dvh] w-[calc(100vw-1rem)] max-w-[360px] flex-col overflow-hidden p-0"
+        className="flex max-h-[74dvh] w-[calc(100vw-1rem)] max-w-[360px] flex-col overflow-hidden p-0"
       >
         <div className="sticky top-0 z-10 border-b bg-popover p-2.5">
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="text-xs font-semibold">全类型示例数据中心</span>
-            {mod ? (
-              <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                {filteredPresets.length} / {mod.QUICK_SCENE_PRESETS.length} 项
-              </span>
-            ) : null}
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void handleResetChina();
+                }}
+                className="flex items-center gap-1 rounded bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-medium text-cyan-600 transition-colors hover:bg-cyan-500/25 dark:text-cyan-400"
+                title="一键回到中国暗夜科技底图"
+              >
+                <Home className="h-3 w-3" />
+                <span>中国</span>
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleClearLayers();
+                }}
+                className="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:text-destructive"
+                title="清空当前全部图层"
+              >
+                <Trash2 className="h-3 w-3" />
+                <span>清空</span>
+              </button>
+            </div>
           </div>
+
+          {status ? (
+            <div
+              className={`mb-2 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] ${
+                status.kind === "loading"
+                  ? "bg-cyan-500/10 text-cyan-600 dark:text-cyan-300"
+                  : status.kind === "success"
+                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
+                    : "bg-destructive/10 text-destructive"
+              }`}
+            >
+              {status.kind === "loading" ? (
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+              ) : status.kind === "success" ? (
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              ) : (
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+              )}
+              <span className="truncate">{status.text}</span>
+            </div>
+          ) : null}
+
           <div className="relative mb-2">
             <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -146,7 +259,7 @@ export function QuickScenesMenu({ compact = false }: QuickScenesMenuProps) {
                     : "bg-muted text-muted-foreground hover:text-foreground"
                 }`}
               >
-                全部
+                全部 ({mod.QUICK_SCENE_PRESETS.length})
               </button>
               {mod.QUICK_SCENE_CATEGORIES.map((cat) => (
                 <button
@@ -186,25 +299,38 @@ export function QuickScenesMenu({ compact = false }: QuickScenesMenuProps) {
                 <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground">
                   {group.label} ({group.items.length})
                 </DropdownMenuLabel>
-                {group.items.map((preset) => (
-                  <DropdownMenuItem
-                    key={preset.id}
-                    className="flex flex-col items-start gap-0.5 py-2"
-                    onSelect={() => {
-                      void handleSelect(preset);
-                    }}
-                  >
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <span className="truncate text-xs font-medium">{preset.label}</span>
-                      <span className="shrink-0 rounded bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-medium leading-none text-cyan-600 dark:text-cyan-400">
-                        {preset.badge}
+                {group.items.map((preset) => {
+                  const hint = getDeviceHint(preset);
+                  return (
+                    <DropdownMenuItem
+                      key={preset.id}
+                      className="flex flex-col items-start gap-0.5 py-2"
+                      onSelect={(e) => {
+                        e.preventDefault();
+                        void handleSelect(preset);
+                      }}
+                    >
+                      <div className="flex w-full items-center justify-between gap-2">
+                        <span className="truncate text-xs font-medium">{preset.label}</span>
+                        <div className="flex shrink-0 items-center gap-1">
+                          {hint ? (
+                            <span
+                              className={`rounded px-1 py-0.5 text-[9px] font-medium leading-none ${hint.className}`}
+                            >
+                              {hint.label}
+                            </span>
+                          ) : null}
+                          <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-medium leading-none text-cyan-600 dark:text-cyan-400">
+                            {preset.badge}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="text-[11px] leading-snug text-muted-foreground">
+                        {preset.description}
                       </span>
-                    </div>
-                    <span className="text-[11px] leading-snug text-muted-foreground">
-                      {preset.description}
-                    </span>
-                  </DropdownMenuItem>
-                ))}
+                    </DropdownMenuItem>
+                  );
+                })}
               </div>
             ))
           )}

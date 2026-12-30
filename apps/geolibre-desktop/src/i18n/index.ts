@@ -297,6 +297,9 @@ export function getInitialLanguage(): string {
     const fromSettings = resolveLanguage(persistedLanguage(), AVAILABLE_LANGUAGES);
     if (fromSettings) return fromSettings;
 
+    // Default to Simplified Chinese for this deployment when user hasn't picked a language.
+    if (AVAILABLE_LANGUAGES.includes("zh")) return "zh";
+
     const navigatorLanguages =
       typeof navigator !== "undefined" ? (navigator.languages ?? [navigator.language]) : [];
     for (const candidate of navigatorLanguages) {
@@ -305,7 +308,7 @@ export function getInitialLanguage(): string {
     }
   }
 
-  return DEFAULT_LANGUAGE;
+  return AVAILABLE_LANGUAGES.includes("zh") ? "zh" : DEFAULT_LANGUAGE;
 }
 
 /**

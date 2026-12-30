@@ -93,7 +93,7 @@ export function MobileBottomNav({
     <nav
       data-testid="mobile-bottom-nav"
       aria-label={t("mobileShell.bottomNavLabel")}
-      className="flex h-14 shrink-0 items-stretch border-t bg-card/95 backdrop-blur-md"
+      className="flex h-14 shrink-0 items-stretch border-t border-border/60 bg-card/80 backdrop-blur-md"
     >
       {tabs.map((tab) => {
         const active = activeTab === tab.id;
