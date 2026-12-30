@@ -716,6 +716,10 @@ export async function loadQuickScenePreset(
   switch (preset.kind) {
     case "3d-tiles":
     case "3d-mesh-i3s": {
+      if (store.primaryRenderer !== "cesium") {
+        store.setPrimaryRenderer("cesium");
+        switchedEngine = true;
+      }
       const isI3s = preset.kind === "3d-mesh-i3s";
       store.addLayer({
         id,

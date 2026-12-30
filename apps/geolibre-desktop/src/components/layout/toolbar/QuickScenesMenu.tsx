@@ -109,7 +109,12 @@ export function QuickScenesMenu({ compact = false, onFlyTo }: QuickScenesMenuPro
     // Immediately close the menu so the user sees the map fly to the scene.
     setOpen(false);
     setLoadingId(preset.id);
-    const engineNote = preset.kind === "gaussian-splat" ? " · 自动切至 MapLibre" : "";
+    const engineNote =
+      preset.kind === "gaussian-splat"
+        ? " · 自动切至 MapLibre"
+        : preset.kind === "3d-tiles" || preset.kind === "3d-mesh-i3s"
+          ? " · 自动切至 Cesium 3D"
+          : "";
     showToast("loading", `正在加载：${preset.label}${engineNote}`);
     try {
       const loaded = await ensureModule();
