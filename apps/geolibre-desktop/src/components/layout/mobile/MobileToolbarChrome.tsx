@@ -59,6 +59,13 @@ export interface MobileToolbarChromeProps {
   onResetNorth: () => void;
   onResetPitch: () => void;
   onResetPitchBearing: () => void;
+  onFlyTo?: (view: {
+    center: [number, number];
+    zoom: number;
+    pitch?: number;
+    bearing?: number;
+    duration?: number;
+  }) => void;
 }
 
 function MobileMoreSheetPortal({
@@ -129,6 +136,7 @@ export function MobileToolbarChrome({
   onResetNorth,
   onResetPitch,
   onResetPitchBearing,
+  onFlyTo,
 }: MobileToolbarChromeProps) {
   const { t } = useTranslation();
   const uiProfile = useDesktopSettingsStore((s) => s.desktopSettings.uiProfile);
@@ -339,6 +347,7 @@ export function MobileToolbarChrome({
         }
         onOpenAdd={() => onSelectMobileTab?.(activeMobileTab === "add" ? null : "add")}
         onToggleThemeMode={onToggleThemeMode}
+        onFlyTo={onFlyTo}
       />
       {mobileQuickSheet}
     </>

@@ -562,11 +562,42 @@ async function fetchChinaAdminData(): Promise<{
   return chinaDataPromise;
 }
 
+export interface QuickSceneLoadOptions {
+  onFlyTo?: (view: {
+    center: [number, number];
+    zoom: number;
+    pitch?: number;
+    bearing?: number;
+    duration?: number;
+  }) => void;
+}
+
+function flyCameraToView(
+  view: { center: [number, number]; zoom: number; pitch?: number; bearing?: number },
+  onFlyTo?: QuickSceneLoadOptions["onFlyTo"],
+  afterEngineSwitch = false,
+): void {
+  const store = useAppStore.getState();
+  store.setMapView(view, true);
+  if (!onFlyTo) return;
+  const invoke = () => onFlyTo({ ...view, duration: 1200 });
+  if (afterEngineSwitch) {
+    // Give the newly mounted engine a moment to initialize before animating.
+    window.setTimeout(invoke, 350);
+    window.setTimeout(invoke, 950);
+  } else {
+    invoke();
+  }
+}
+
 /**
  * Load the Drive-enriched China Administrative Divisions dataset as a styled
  * obsidian & neon-cyan cartographic base layer (2D flat or 3D extruded).
  */
-export async function loadChinaAdminBasemap(extrude3d: boolean): Promise<void> {
+export async function loadChinaAdminBasemap(
+  extrude3d: boolean,
+  options: QuickSceneLoadOptions = {},
+): Promise<void> {
   const { provinces, labels } = await fetchChinaAdminData();
   const store = useAppStore.getState();
 
@@ -651,27 +682,31 @@ export async function loadChinaAdminBasemap(extrude3d: boolean): Promise<void> {
   store.addLayer(labelLayer);
 
   store.setBasemapStyleUrl("https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json");
-  store.setMapView(
+  flyCameraToView(
     extrude3d
       ? { center: [107.0, 34.5], zoom: 4.0, pitch: 48, bearing: -12 }
       : { center: [104.5, 35.8], zoom: 3.8, pitch: 18, bearing: 0 },
-    true,
+    options.onFlyTo,
   );
 }
 
 /** Add any verified sample preset directly into the live GeoLibre store. */
-export async function loadQuickScenePreset(preset: Quick3DScenePreset): Promise<void> {
+export async function loadQuickScenePreset(
+  preset: Quick3DScenePreset,
+  options: QuickSceneLoadOptions = {},
+): Promise<void> {
   if (preset.kind === "china-basemap") {
-    await loadChinaAdminBasemap(false);
+    await loadChinaAdminBasemap(false, options);
     return;
   }
   if (preset.kind === "china-3d") {
-    await loadChinaAdminBasemap(true);
+    await loadChinaAdminBasemap(true, options);
     return;
   }
 
   const store = useAppStore.getState();
   if (!preset.url) return;
+  let switchedEngine = false;
 
   const id = `quick-${preset.id}`;
   if (store.layers.some((l) => l.id === id)) {
@@ -707,6 +742,7 @@ export async function loadQuickScenePreset(preset: Quick3DScenePreset): Promise<
     case "gaussian-splat": {
       if (store.primaryRenderer !== "maplibre") {
         store.setPrimaryRenderer("maplibre");
+        switchedEngine = true;
       }
       const splatId = `splat-${preset.id}`;
       if (store.layers.some((l) => l.id === splatId)) {
@@ -856,6 +892,6 @@ export async function loadQuickScenePreset(preset: Quick3DScenePreset): Promise<
   }
 
   if (preset.view) {
-    store.setMapView(preset.view, true);
+    flyCameraToView(preset.view, options.onFlyTo, switchedEngine);
   }
 }

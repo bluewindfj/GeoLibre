@@ -404,6 +404,7 @@ export function TopToolbar({
           onResetNorth={() => mapControllerRef.current?.resetNorth()}
           onResetPitch={() => mapControllerRef.current?.resetPitch()}
           onResetPitchBearing={() => mapControllerRef.current?.resetNorthPitch()}
+          onFlyTo={(view) => mapControllerRef.current?.flyTo(view)}
         />
         {!viewer && deploymentCapabilities.has("settings:manage") ? (
           <DeferredSettingsDialog
@@ -677,7 +678,7 @@ export function TopToolbar({
         ) : null}
         <div className="ms-auto flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
           <Suspense fallback={null}>
-            <QuickScenesMenu />
+            <QuickScenesMenu onFlyTo={(view) => mapControllerRef.current?.flyTo(view)} />
           </Suspense>
           {!viewer && deploymentCapabilities.has("settings:manage") ? (
             <WorkspaceModeSwitcher pluginIds={plugins.map((plugin) => plugin.id)} />

@@ -29,6 +29,14 @@ export interface MobileTopBarProps {
   onOpenAdd: () => void;
   /** Toggle between light and dark theme modes. */
   onToggleThemeMode: () => void;
+  /** Live map engine flyTo callback for immediate animated camera jumps. */
+  onFlyTo?: (view: {
+    center: [number, number];
+    zoom: number;
+    pitch?: number;
+    bearing?: number;
+    duration?: number;
+  }) => void;
 }
 
 /**
@@ -48,6 +56,7 @@ export function MobileTopBar({
   onOpenSearch,
   onOpenAdd,
   onToggleThemeMode,
+  onFlyTo,
 }: MobileTopBarProps) {
   const { t } = useTranslation();
   const primaryRenderer = useAppStore((s) => s.primaryRenderer);
@@ -93,7 +102,7 @@ export function MobileTopBar({
           {isCesium ? "3D 地球" : "2D GIS"}
         </button>
         <Suspense fallback={null}>
-          <QuickScenesMenu compact />
+          <QuickScenesMenu compact onFlyTo={onFlyTo} />
         </Suspense>
         {onOpenSearch ? (
           <Button
