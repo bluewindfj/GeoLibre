@@ -130,7 +130,7 @@ export const QUICK_SCENE_PRESETS: readonly Quick3DScenePreset[] = [
     description: "覆盖荷兰全国的高精度屋顶建模 3D Tiles（高程已修正 -43m）",
     kind: "3d-tiles",
     badge: "3D Tiles",
-    url: "https://data.3dbag.nl/v20250903/cesium3dtiles/lod22/tileset.json",
+    url: "https://archive.3dbag.nl/v20250903/cesium3dtiles/lod22/tileset.json",
     altitudeOffset: -43,
     qualityFactor: 1.5,
     view: { center: [4.357, 52.011], zoom: 16, pitch: 58, bearing: 25 },
